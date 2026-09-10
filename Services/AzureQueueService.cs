@@ -1,27 +1,14 @@
 using Azure.Storage.Queues;
 using System.Text.Json;
-
-namespace WebToQueue.Services
-
+namespace WebToQueue.Services;
+public class AzureQueueService
 {
-    public class AzureQueueService
+    private readonly IConfiguration configuration;
+    public AzureQueueService(IConfiguration configuration) { this.configuration = configuration; }
+    public async Task SendMessageAsync<T>(T message)
     {
-        private readonly QueueClient _queueClient;
-
-        public AzureQueueService(string connectionString, string queueName)
-        {
-            _queueClient = new QueueClient(connectionString, queueName);
-            _queueClient.CreateIfNotExists();
-        }
-
-        public async Task SendMessageAsync<T>(T message)
-        {
-            if (_queueClient.Exists())
-            {
-                string messageText = JsonSerializer.Serialize(message);
-                await _queueClient.SendMessageAsync
-                (Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(messageText)));
-            }
-        }
+        var queue = new QueueClient(StorageSettings.Require(configuration, "ConnectionString"), StorageSettings.Require(configuration, "QueueName"));
+        await queue.CreateIfNotExistsAsync();
+        await queue.SendMessageAsync(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(message))));
     }
 }
